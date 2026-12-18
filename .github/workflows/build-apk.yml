@@ -29,13 +29,13 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK & accept licenses
+      - name: Set up Android SDK and accept licenses
         uses: android-actions/setup-android@v3
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Prepare debug signing keystore
+      - name: Prepare signing keystore
         run: |
           if [ ! -f debug.keystore ]; then
             if [ -f debug.keystore.base64 ]; then
@@ -57,38 +57,18 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Build Debug APK
+      - name: Build Android APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
       - name: Package APK for download
         run: |
           mkdir -p apk-output
-          cp app/build/outputs/apk/debug/app-debug.apk apk-output/LifeParticles-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk-output/LifeParticles.apk
 
-      - name: Upload Debug APK Artifact
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LifeParticles-Debug-APK
-          path: apk-output/LifeParticles-debug.apk
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Build Signed Release APK (if secrets configured)
-        if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
-        env:
-          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "${KEYSTORE_PATH}"
-          ./gradlew :app:assembleRelease --no-daemon --stacktrace
-          cp app/build/outputs/apk/release/app-release.apk apk-output/LifeParticles-release.apk
-
-      - name: Upload Release APK Artifact
-        if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: LifeParticles-Release-APK
-          path: apk-output/LifeParticles-release.apk
+          name: LifeParticles-APK
+          path: apk-output/LifeParticles.apk
           if-no-files-found: error
           retention-days: 30
