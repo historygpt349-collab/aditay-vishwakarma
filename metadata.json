@@ -1,0 +1,6 @@
+{
+  "name": "Life Particles",
+  "description": "Interactive 3D science community, experiments, Blender 3D lab, and live science chat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

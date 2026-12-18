@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">Life Particles</string>
+    <string name="app_subtitle">The Science Universe</string>
+    <string name="demo_badge">Interactive 3D Science</string>
+    <string name="demo_version">v2.0 Demo</string>
+    <string name="signin_description">Explore interactive 3D &amp; Blender science models, live experiments, and real-time voice community discussions.</string>
+    <string name="continue_with_google">Continue with Google</string>
+    <string name="instant_demo_login">Instant Demo Login</string>
+    <string name="signin_footer">Explore. Experiment. Discover. • Local Demo Session</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_lab3d">3D Lab</string>
+    <string name="nav_create">Create</string>
+    <string name="nav_discuss">Discuss</string>
+    <string name="nav_profile">Profile</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_refresh">Refresh Demo</string>
+    <string name="cd_notifications">Notifications</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_create_post">Create Post</string>
+    <string name="cd_mic">Voice Dictation</string>
+    <string name="cd_voice_note">Record Voice Note</string>
+    <string name="cd_send">Send</string>
+    <string name="cd_like">Like post</string>
+    <string name="cd_comment">Comments</string>
+    <string name="cd_share">Share</string>
+    <string name="cd_bookmark">Save post</string>
+    <string name="cd_zoom_in">Zoom in</string>
+    <string name="cd_zoom_out">Zoom out</string>
+</resources>
