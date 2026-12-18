@@ -1,10 +1,12 @@
-name: Build Android APK
+name: Build & Publish Android APK
 
 on:
   push:
     branches:
       - main
       - master
+    tags:
+      - "v*"
   pull_request:
     branches:
       - main
@@ -12,11 +14,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  packages: write
 
 jobs:
   build-apk:
-    name: Build Life Particles APK
+    name: Build, Release & Publish APK
     runs-on: ubuntu-latest
 
     steps:
@@ -40,7 +43,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Prepare signing keystore
+      - name: Prepare signing keystores
         run: |
           if [ ! -f debug.keystore ]; then
             if [ -f debug.keystore.base64 ]; then
@@ -58,22 +61,84 @@ jobs:
                 -dname "CN=Android Debug,O=Android,C=US"
             fi
           fi
+          if [ ! -f my-upload-key.jks ]; then
+            keytool -importkeystore -noprompt \
+              -srckeystore debug.keystore \
+              -srcstorepass android \
+              -srcalias androiddebugkey \
+              -srckeypass android \
+              -destkeystore my-upload-key.jks \
+              -deststorepass android \
+              -destkeypass android \
+              -destalias upload \
+              -deststoretype PKCS12
+          fi
 
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Build Android APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      - name: Build Debug & Release APKs
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          STORE_PASSWORD: android
+          KEY_PASSWORD: android
+        run: ./gradlew :app:assembleDebug :app:assembleRelease --no-daemon --stacktrace
 
-      - name: Package APK for download
+      - name: Package APKs
         run: |
           mkdir -p apk-output
-          cp app/build/outputs/apk/debug/app-debug.apk apk-output/LifeParticles.apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk-output/LifeParticles-debug.apk
+          cp app/build/outputs/apk/release/app-release.apk apk-output/LifeParticles-release.apk
 
-      - name: Upload APK Artifact
+      - name: Upload APK Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: LifeParticles-APK
-          path: apk-output/LifeParticles.apk
+          name: LifeParticles-APKs
+          path: apk-output/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Create GitHub Release with APKs
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v1.0.{0}', github.run_number) }}
+          name: Life Particles v1.0.${{ github.run_number }}
+          files: |
+            apk-output/LifeParticles-release.apk
+            apk-output/LifeParticles-debug.apk
+          generate_release_notes: true
+          make_latest: true
+
+      - name: Publish APK to GitHub Packages
+        if: github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p ~/.m2
+          cat <<'EOF' > ~/.m2/settings.xml
+          <settings>
+            <servers>
+              <server>
+                <id>github</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GITHUB_TOKEN}</password>
+              </server>
+            </servers>
+          </settings>
+          EOF
+          REPO_LOWER=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
+          PKG_VERSION="1.0.${GITHUB_RUN_NUMBER}"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            PKG_VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          mvn -B deploy:deploy-file \
+            -DgroupId=com.lifeparticles \
+            -DartifactId=life-particles-apk \
+            -Dversion="${PKG_VERSION}" \
+            -Dpackaging=apk \
+            -Dfile=apk-output/LifeParticles-release.apk \
+            -DrepositoryId=github \
+            -Durl="https://maven.pkg.github.com/${REPO_LOWER}"
